@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::livewire('/', 'pages::auth.login')->name('login');
 
+// Halaman publik label server (QR code). Redirect ke detail admin jika sudah login + punya akses.
+Route::livewire('/s/{serverId}', 'pages::public.server-show')->name('public.servers.show');
+
 Route::middleware(['auth', 'force.password'])->group(function () {
     // Ganti password wajib (user baru / dipaksa admin)
     Route::livewire('/auth/change-password', 'pages::auth.change-password')
