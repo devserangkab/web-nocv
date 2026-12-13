@@ -31,8 +31,8 @@ new class extends Component
 };
 ?>
 
-<div class="mx-auto">
-    <div class="max-w-4xl mx-auto">
+<div class="mx-auto max-w-4xl w-full">
+    <div class="mx-auto w-full">
         <h1 class="flex flex-wrap items-center gap-2 text-xl font-semibold text-content-primary">
             {{ $server->server_name }}
             <span class="ina-badge ina-badge--soft ina-badge--neutral ina-badge--sm">{{ $server->server_id }}</span>
@@ -40,7 +40,7 @@ new class extends Component
         <p class="mt-1 text-sm text-content-secondary">Informasi dasar server fisik. Detail lengkap tersedia untuk pengguna terautentikasi.</p>
     </div>
 
-    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 max-w-4xl mx-auto">
+    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 w-full mx-auto">
         <div class="ina-card relative ina-card--stack p-6 md:row-span-2">
 
             <div class="flex justify-between flex-col">
