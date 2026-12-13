@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Production image — Laravel 12 + Livewire pada FrankenPHP (Octane worker mode)
+# Production image — Laravel 13 + Livewire pada FrankenPHP (Octane worker mode)
 # Build: docker compose up -d --build
 
 # --- Stage 1: build aset frontend (Vite + Tailwind) ---------------------------
@@ -15,22 +15,28 @@ COPY . .
 RUN npm run build
 
 # --- Stage 2: runtime FrankenPHP ----------------------------------------------
-# Tag dipin: 1.13.2 = PHP 8.3.36 (patch php2shell CVE-2026-109618/109619).
-FROM dunglas/frankenphp:1.13.2-php8.3-bookworm
+# Tag dipin: FrankenPHP 1.14.1 = PHP 8.6.0 (security release: JIT getenv
+# use-after-free GHSA-2v8j-j26h-cpx5, NUL byte document root, CVE Mercure).
+FROM dunglas/frankenphp:1.14.1-php8.6.0-bookworm
 
 ENV TZ=Asia/Jakarta
 
-# Guard: tolak build bila PHP runtime belum memuat fix php2shell
-RUN php -r 'exit(version_compare(PHP_VERSION, "8.3.36", ">=") ? 0 : 1);' \
-    || (echo "ERROR: PHP < 8.3.36 — php2shell belum di-patch." && exit 1)
+# Guard: PHP runtime harus sesuai tag base image.
+# Fallback bila perlu: turunkan tag ke 1.14.1-php8.5.13-bookworm (sesuaikan guard).
+RUN php -r 'exit(version_compare(PHP_VERSION, "8.6.0", ">=") ? 0 : 1);' \
+    || (echo "ERROR: PHP < 8.6.0 — tidak sesuai tag base image." && exit 1)
 
 # pdo_mysql: DB | gd+exif: dompdf/gambar | intl: Laravel | zip: arsip/dompdf
 # bcmath+pcntl: Octane | opcache: wajib untuk worker mode
+# mbstring: wajib di image PHP 8.6 (tidak lagi bundled) — butuh laravel/framework
 RUN set -eux; \
-    install-php-extensions pdo_mysql gd intl zip bcmath exif pcntl opcache; \
+    install-php-extensions pdo_mysql gd intl zip bcmath exif pcntl opcache mbstring; \
     apt-get update; \
     apt-get install -y --no-install-recommends curl; \
     rm -rf /var/lib/apt/lists/*
+
+# Guard: ekstensi kritis harus benar-benar ter-load sebelum image dipakai.
+RUN php -r 'foreach (["mbstring","intl","pdo_mysql","gd","zip","bcmath","exif","pcntl","Zend OPcache","dom","fileinfo"] as $e) { if (!extension_loaded($e)) { fwrite(STDERR, "ERROR: ekstensi $e tidak ter-load.\n"); exit(1); } }'
 
 COPY docker/php.ini /usr/local/etc/php/conf.d/zz-app-production.ini
 
