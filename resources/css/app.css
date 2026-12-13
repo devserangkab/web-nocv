@@ -2,6 +2,11 @@
 @import '@idds/styles/tailwind/css/idds.css';
 @import 'tailwindcss';
 
+/* Sembunyikan elemen Alpine sebelum inisialisasi (modal, dropdown, lightbox). */
+[x-cloak] {
+    display: none !important;
+}
+
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';

@@ -25,6 +25,7 @@ class Media extends Model
         'mediable_type',
         'mediable_id',
         'type',
+        'is_pano',
         'title',
         'description',
         'file',
@@ -36,6 +37,7 @@ class Media extends Model
     {
         return [
             'type' => MediaType::class,
+            'is_pano' => 'boolean',
         ];
     }
 

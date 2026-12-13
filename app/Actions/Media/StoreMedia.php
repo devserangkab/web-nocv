@@ -46,12 +46,47 @@ class StoreMedia
         $data['thumbnail'] = $type === MediaType::Image && filled($data['file'])
             ? $this->generateThumbnail((string) $data['file'])
             : null;
+        $data['is_pano'] = $this->resolvePanoFlag($data);
 
         $media = $mediable->medias()->create($data);
 
         app(RecordActivity::class)->audit($media, 'Menambahkan media '.($media->title ?? $media->media_id));
 
         return $media;
+    }
+
+    /**
+     * Tentukan status panorama: checkbox eksplisit atau rasio gambar equirectangular ±2:1.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function resolvePanoFlag(array $data): bool
+    {
+        if (filter_var($data['is_pano'] ?? false, FILTER_VALIDATE_BOOL)) {
+            return true;
+        }
+
+        $type = $data['type'] instanceof MediaType ? $data['type'] : MediaType::tryFrom((string) ($data['type'] ?? ''));
+
+        if ($type !== MediaType::Image || ! is_string($data['file'] ?? null) || $data['file'] === '') {
+            return false;
+        }
+
+        $path = Storage::disk('private')->path($data['file']);
+
+        if (! is_file($path)) {
+            return false;
+        }
+
+        $info = @getimagesize($path);
+
+        if ($info === false || $info[1] <= 0) {
+            return false;
+        }
+
+        $ratio = $info[0] / $info[1];
+
+        return $ratio >= 1.9 && $ratio <= 2.1;
     }
 
     /**
@@ -161,6 +196,7 @@ class StoreMedia
             'mediable_type' => ['required', 'string', 'max:60'],
             'mediable_id' => ['required', 'integer'],
             'type' => ['nullable', Rule::enum(MediaType::class)],
+            'is_pano' => ['nullable', 'boolean'],
             'title' => ['nullable', 'max:255'],
             'description' => ['nullable', 'max:2000'],
             'file' => ['required', function (string $attribute, $value, $fail) {

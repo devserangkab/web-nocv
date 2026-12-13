@@ -41,10 +41,6 @@ new class extends Component
 
     public bool $showDeleteModal = false;
 
-    public bool $showPreview = false;
-
-    public ?int $previewingId = null;
-
     public ?int $deletingId = null;
 
     public string $title = '';
@@ -54,6 +50,8 @@ new class extends Component
     public $file = null; // @var UploadedFile|null
 
     public string $mediable = '';
+
+    public bool $isPano = false;
 
     public function updatedSearch(): void
     {
@@ -191,6 +189,7 @@ new class extends Component
                 'title' => $this->title,
                 'description' => $this->description,
                 'file' => $this->file,
+                'is_pano' => $this->isPano,
             ], auth()->id());
         } catch (ValidationException $e) {
             foreach ($e->errors() as $attribute => $errors) {
@@ -224,19 +223,6 @@ new class extends Component
         $this->deletingId = null;
     }
 
-    public function openPreview(int $id): void
-    {
-        $this->previewingId = $id;
-        $this->showPreview = true;
-    }
-
-    public function previewing(): ?Media
-    {
-        return $this->previewingId !== null
-            ? Media::query()->with('mediable')->find($this->previewingId)
-            : null;
-    }
-
     public function closeUploadModal(): void
     {
         $this->showUploadModal = false;
@@ -250,6 +236,7 @@ new class extends Component
         $this->description = '';
         $this->file = null;
         $this->mediable = '';
+        $this->isPano = false;
     }
 
     public function medias(): \Illuminate\Contracts\Pagination\LengthAwarePaginator
@@ -410,67 +397,93 @@ new class extends Component
     {{-- Grid --}}
     @php $medias = $this->medias(); @endphp
     @if ($medias->count() > 0)
-        <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
-            @foreach ($medias as $media)
-                <figure class="ina-card ina-card--stack overflow-hidden !gap-0 !p-0" wire:key="media-{{ $media->id }}">
-                    @if ($media->isVideo())
-                        <video src="{{ route('admin.media.show', $media->media_id) }}" controls preload="metadata" class="h-32 w-full bg-black object-contain"></video>
-                    @else
-                        <button type="button" wire:click="openPreview({{ $media->id }})" class="block h-32 w-full" aria-label="Preview {{ $media->title ?? $media->media_id }}">
-                            <img
-                                src="{{ route('admin.media.show', ['mediaId' => $media->media_id, 't' => 1]) }}"
-                                alt="{{ $media->title ?? 'Media' }}"
-                                loading="lazy"
-                                class="h-32 w-full object-cover"
-                            >
-                        </button>
-                    @endif
-
-                    <figcaption class="space-y-0.5 px-3 py-2.5">
-                        <p class="truncate text-xs font-medium text-content-primary" title="{{ $media->title ?? $media->media_id }}">{{ $media->title ?? $media->media_id }}</p>
-                        @if ($media->mediable !== null)
-                            @php
-                                $entityUrl = match ($media->mediable_type) {
-                                    Application::class => route('admin.applications.show', $media->mediable->application_id),
-                                    Location::class => route('admin.server-rooms.show', $media->mediable->location_id),
-                                    Rack::class => route('admin.assets.racks.show', $media->mediable->rack_id),
-                                    Server::class => route('admin.assets.servers.show', $media->mediable->server_id),
-                                    Proxmox::class => route('admin.assets.proxmox.show', $media->mediable->proxmox_id),
-                                    Vms::class => route('admin.assets.vms.show', $media->mediable->vm_id),
-                                    Panel::class => route('admin.assets.panels.show', $media->mediable->panel_id),
-                                    Waf::class => route('admin.assets.wafs.show', $media->mediable->waf_id),
-                                    DatabaseInstance::class => route('admin.assets.databases.show', $media->mediable->dbi_id),
-                                    default => null,
-                                };
-                            @endphp
-                            <p class="truncate text-[11px] text-content-tertiary">
-                                <span class="ina-badge ina-badge--soft ina-badge--neutral ina-badge--sm p-0">{{ class_basename($media->mediable_type) }}</span>
-                                @if ($entityUrl)
-                                    <a href="{{ $entityUrl }}" wire:navigate class="ml-1 hover:text-guide-600">{{ $media->mediable->name ?? '-' }}</a>
-                                @else
-                                    <span class="ml-1">{{ $media->mediable->name ?? '-' }}</span>
-                                @endif
-                            </p>
-                        @endif
-                        <p class="text-[11px] text-content-tertiary">{{ $media->addedBy?->name ?? 'Sistem' }} · {{ $media->created_at->format('d M Y') }}</p>
-                    </figcaption>
-
-                    <div class="flex items-center justify-end gap-1 border-t border-stroke-primary px-2 py-1.5">
-                        @if (auth()->user()?->can('media.delete') || (auth()->user()?->can('media.delete-own') && $media->added_by === auth()->id()))
+        <x-asset.media-viewer :medias="$medias">
+            <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+                @foreach ($medias as $media)
+                    <figure class="ina-card ina-card--stack overflow-hidden !gap-0 !p-0" wire:key="media-{{ $media->id }}">
                         <button
                             type="button"
-                            wire:click="askDelete({{ $media->id }})"
-                            class="flex h-7 w-7 items-center justify-center rounded-md text-content-tertiary transition-colors duration-150 hover:bg-negative-50 hover:text-negative-600"
-                            aria-label="Hapus {{ $media->title ?? $media->media_id }}"
-                            title="Hapus"
+                            class="group relative block h-32 w-full overflow-hidden bg-black"
+                            @click="open({{ $loop->index }})"
+                            aria-label="Preview {{ $media->title ?? $media->media_id }}"
                         >
-                            <i class="ti ti-trash text-base"></i>
+                            @if ($media->isVideo())
+                                <video
+                                    src="{{ route('admin.media.show', $media->media_id) }}#t=0.1"
+                                    preload="metadata"
+                                    muted
+                                    playsinline
+                                    tabindex="-1"
+                                    class="pointer-events-none h-32 w-full object-cover"
+                                ></video>
+                                <span class="absolute inset-0 flex items-center justify-center">
+                                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white shadow-sm">
+                                        <i class="ti ti-player-play text-lg" aria-hidden="true"></i>
+                                    </span>
+                                </span>
+                            @else
+                                <img
+                                    src="{{ route('admin.media.show', ['mediaId' => $media->media_id, 't' => 1]) }}"
+                                    alt="{{ $media->title ?? 'Media' }}"
+                                    loading="lazy"
+                                    class="h-32 w-full object-cover"
+                                >
+                            @endif
+
+                            @if ($media->is_pano)
+                                <span class="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                                    <i class="ti ti-view-360 text-xs" aria-hidden="true"></i>
+                                    360°
+                                </span>
+                            @endif
                         </button>
-                        @endif
-                    </div>
-                </figure>
-            @endforeach
-        </div>
+
+                        <figcaption class="space-y-0.5 px-3 py-2.5">
+                            <p class="truncate text-xs font-medium text-content-primary" title="{{ $media->title ?? $media->media_id }}">{{ $media->title ?? $media->media_id }}</p>
+                            @if ($media->mediable !== null)
+                                @php
+                                    $entityUrl = match ($media->mediable_type) {
+                                        Application::class => route('admin.applications.show', $media->mediable->application_id),
+                                        Location::class => route('admin.server-rooms.show', $media->mediable->location_id),
+                                        Rack::class => route('admin.assets.racks.show', $media->mediable->rack_id),
+                                        Server::class => route('admin.assets.servers.show', $media->mediable->server_id),
+                                        Proxmox::class => route('admin.assets.proxmox.show', $media->mediable->proxmox_id),
+                                        Vms::class => route('admin.assets.vms.show', $media->mediable->vm_id),
+                                        Panel::class => route('admin.assets.panels.show', $media->mediable->panel_id),
+                                        Waf::class => route('admin.assets.wafs.show', $media->mediable->waf_id),
+                                        DatabaseInstance::class => route('admin.assets.databases.show', $media->mediable->dbi_id),
+                                        default => null,
+                                    };
+                                @endphp
+                                <p class="truncate text-[11px] text-content-tertiary">
+                                    <span class="ina-badge ina-badge--soft ina-badge--neutral ina-badge--sm p-0">{{ class_basename($media->mediable_type) }}</span>
+                                    @if ($entityUrl)
+                                        <a href="{{ $entityUrl }}" wire:navigate class="ml-1 hover:text-guide-600">{{ $media->mediable->name ?? '-' }}</a>
+                                    @else
+                                        <span class="ml-1">{{ $media->mediable->name ?? '-' }}</span>
+                                    @endif
+                                </p>
+                            @endif
+                            <p class="text-[11px] text-content-tertiary">{{ $media->addedBy?->name ?? 'Sistem' }} · {{ $media->created_at->format('d M Y') }}</p>
+                        </figcaption>
+
+                        <div class="flex items-center justify-end gap-1 border-t border-stroke-primary px-2 py-1.5">
+                            @if (auth()->user()?->can('media.delete') || (auth()->user()?->can('media.delete-own') && $media->added_by === auth()->id()))
+                            <button
+                                type="button"
+                                wire:click="askDelete({{ $media->id }})"
+                                class="flex h-7 w-7 items-center justify-center rounded-md text-content-tertiary transition-colors duration-150 hover:bg-negative-50 hover:text-negative-600"
+                                aria-label="Hapus {{ $media->title ?? $media->media_id }}"
+                                title="Hapus"
+                            >
+                                <i class="ti ti-trash text-base"></i>
+                            </button>
+                            @endif
+                        </div>
+                    </figure>
+                @endforeach
+            </div>
+        </x-asset.media-viewer>
 
         <div class="mt-6">{{ $medias->links('vendor.pagination.tailwind') }}</div>
     @else
@@ -568,6 +581,27 @@ new class extends Component
                     @enderror
                 </div>
 
+                <label class="ina-checkbox" x-data="{ on: $wire.entangle('isPano') }">
+                    <input
+                        type="checkbox"
+                        id="media-is-pano"
+                        wire:model="isPano"
+                        class="ina-checkbox__input"
+                        x-on:change="on = $event.target.checked"
+                    >
+                    <span
+                        class="ina-checkbox__box"
+                        :class="on ? 'ina-checkbox__box--checked' : 'ina-checkbox__box--unchecked'"
+                        aria-hidden="true"
+                    >
+                        <i class="ti ti-check text-xs" x-show="on" x-cloak></i>
+                    </span>
+                    <span class="ina-checkbox__content">
+                        <span class="ina-checkbox__label">Media 360° / panorama</span>
+                        <span class="text-xs text-content-tertiary">Centang untuk foto/video equirectangular (rasio 2:1). Gambar 2:1 juga terdeteksi otomatis.</span>
+                    </span>
+                </label>
+
                 <div class="ina-text-field">
                     <label for="media-file" class="ina-text-field__label">
                         File
@@ -583,6 +617,9 @@ new class extends Component
                             required
                         >
                     </div>
+                    <p class="mt-1.5 text-xs text-content-tertiary">
+                        Format: JPG, PNG, WEBP, GIF, MP4, WEBM · maksimal 50 MB.
+                    </p>
                     <p class="mt-1.5 flex items-center gap-1.5 text-xs text-content-tertiary" wire:loading wire:target="file">
                         <i class="ti ti-loader-2 animate-spin"></i>
                         Mengunggah file...
@@ -601,68 +638,6 @@ new class extends Component
                     </button>
                 </div>
             </form>
-        </div>
-    </div>
-
-    {{-- Modal Preview (lightbox) --}}
-    <div
-        x-data="{ open: $wire.entangle('showPreview') }"
-        x-on:keydown.escape.window="if (open) open = false"
-        x-cloak
-    >
-        <div class="fixed inset-0 z-50 bg-black/80" x-show="open" x-transition.opacity @click="open = false" aria-hidden="true"></div>
-
-        <div
-            class="fixed left-1/2 top-1/2 z-50 w-full max-w-3xl max-h-[calc(100vh-32px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-stroke-primary bg-background-primary p-4 shadow-lg"
-            x-show="open"
-            x-transition.opacity.duration.150ms
-            role="dialog"
-            aria-modal="true"
-            aria-label="Preview media"
-            @click.stop
-        >
-            @php $preview = $this->previewing(); @endphp
-            @if ($preview !== null)
-                <div class="flex items-start justify-between gap-3">
-                    <div class="min-w-0">
-                        <p class="truncate text-sm font-semibold text-content-primary">{{ $preview->title ?? $preview->media_id }}</p>
-                        @if ($preview->description !== null)
-                            <p class="mt-0.5 line-clamp-2 text-xs text-content-tertiary">{{ $preview->description }}</p>
-                        @endif
-                    </div>
-                    <button type="button" class="text-content-tertiary hover:text-content-primary" wire:click="$set('showPreview', false)" aria-label="Tutup">
-                        <i class="ti ti-x text-lg"></i>
-                    </button>
-                </div>
-
-                <div class="mt-3 flex justify-center">
-                    @if ($preview->isVideo())
-                        <video src="{{ route('admin.media.show', $preview->media_id) }}" controls autoplay class="max-h-[65vh] w-auto rounded-lg bg-black"></video>
-                    @else
-                        <img
-                            src="{{ route('admin.media.show', $preview->media_id) }}"
-                            alt="{{ $preview->title ?? 'Media' }}"
-                            class="max-h-[65vh] w-auto rounded-lg"
-                        >
-                    @endif
-                </div>
-
-                <p class="mt-3 text-[11px] text-content-tertiary">
-                    @if ($preview->mediable !== null)
-                        {{ class_basename($preview->mediable_type) }} — {{ $preview->mediable->name ?? '-' }} ·
-                    @endif
-                    {{ $preview->addedBy?->name ?? 'Sistem' }} · {{ $preview->created_at->format('d M Y H:i') }}
-                </p>
-                <a
-                    href="{{ route('admin.media.show', $preview->media_id) }}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="mt-2 inline-flex items-center gap-1 text-xs font-medium text-guide-600 hover:underline"
-                >
-                    <i class="ti ti-external-link text-xs"></i>
-                    Buka file asli
-                </a>
-            @endif
         </div>
     </div>
 
