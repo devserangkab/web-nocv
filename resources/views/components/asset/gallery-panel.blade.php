@@ -26,7 +26,7 @@
                     <figure class="overflow-hidden rounded-lg border border-stroke-primary bg-background-secondary" wire:key="media-{{ $media->id }}">
                         <button
                             type="button"
-                            class="group relative block h-36 w-full overflow-hidden bg-black"
+                            class="group relative block h-36 w-full overflow-hidden bg-black media-dark-surface"
                             @click="open({{ $loop->index }})"
                             aria-label="Preview {{ $media->title ?? $media->media_id }}"
                         >
@@ -66,7 +66,7 @@
                                     <p class="truncate text-xs font-medium text-content-primary" title="{{ $media->title }}">{{ $media->title }}</p>
                                 @endif
                                 @if ($media->description !== null)
-                                    <p class="mt-0.5 line-clamp-2 text-[11px] text-content-tertiary" title="{{ $media->description }}">{{ $media->description }}</p>
+                                    <p class="mt-0.5 line-clamp-2 text-xs text-content-secondary" title="{{ $media->description }}">{{ $media->description }}</p>
                                 @endif
                             </figcaption>
                         @endif

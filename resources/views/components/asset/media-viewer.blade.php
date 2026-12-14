@@ -42,7 +42,7 @@
     {{ $slot }}
 
     <template x-teleport="body">
-        <div class="contents" @keydown.window="onKeydown($event)" x-on:livewire:navigating.window="destroy()">
+        <div class="contents media-dark-surface" @keydown.window="onKeydown($event)" x-on:livewire:navigating.window="destroy()">
             {{-- Backdrop --}}
             <div
                 class="fixed inset-0 z-[60] bg-black/90 backdrop-blur-sm"
@@ -68,13 +68,13 @@
                 <header class="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-3">
                     <div class="min-w-0">
                         <p class="truncate text-sm font-semibold text-white" x-text="item?.title || 'Preview media'"></p>
-                        <p class="mt-0.5 line-clamp-2 text-xs text-white/60" x-show="item?.description" x-text="item?.description"></p>
+                        <p class="mt-0.5 line-clamp-2 text-xs text-white/80" x-show="item?.description" x-text="item?.description"></p>
                     </div>
 
                     <div class="flex shrink-0 items-center gap-0.5">
                         <button
                             type="button"
-                            class="flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                            class="flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white"
                             x-show="panoAvailable"
                             x-cloak
                             @click="toggleMode()"
@@ -89,7 +89,7 @@
 
                             <button
                                 type="button"
-                                class="flex h-8 w-8 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                                class="flex h-8 w-8 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white"
                                 @click="zoomOut()"
                                 title="Perkecil"
                                 aria-label="Perkecil"
@@ -99,7 +99,7 @@
 
                             <button
                                 type="button"
-                                class="h-8 min-w-[3.25rem] rounded-lg px-1 text-xs font-medium tabular-nums text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                                class="h-8 min-w-[3.25rem] rounded-lg px-1 text-xs font-medium tabular-nums text-white/85 transition-colors hover:bg-white/10 hover:text-white"
                                 @click="resetZoom()"
                                 :title="mode === 'pano' ? 'Reset arah pandang' : 'Reset zoom'"
                                 aria-label="Reset zoom"
@@ -108,7 +108,7 @@
 
                             <button
                                 type="button"
-                                class="flex h-8 w-8 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                                class="flex h-8 w-8 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white"
                                 @click="zoomIn()"
                                 title="Perbesar"
                                 aria-label="Perbesar"
@@ -118,7 +118,7 @@
 
                             <button
                                 type="button"
-                                class="flex h-8 w-8 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                                class="flex h-8 w-8 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white"
                                 @click="resetZoom()"
                                 title="Reset tampilan"
                                 aria-label="Reset tampilan"
@@ -131,7 +131,7 @@
                             :href="item?.url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="flex h-8 w-8 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                            class="flex h-8 w-8 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white"
                             title="Buka file asli"
                             aria-label="Buka file asli"
                         >
@@ -140,7 +140,7 @@
 
                         <button
                             type="button"
-                            class="flex h-8 w-8 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                            class="flex h-8 w-8 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white"
                             @click="close()"
                             title="Tutup (Esc)"
                             aria-label="Tutup"
@@ -193,7 +193,7 @@
 
                     {{-- Loader --}}
                     <div
-                        class="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/60 text-white/80"
+                        class="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/60 text-white/90"
                         x-show="loading"
                         x-cloak
                     >
@@ -203,7 +203,7 @@
 
                     {{-- Gagal muat 360 --}}
                     <div
-                        class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black px-6 text-center text-white/80"
+                        class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black px-6 text-center text-white/90"
                         x-show="panoError"
                         x-cloak
                     >
@@ -220,7 +220,7 @@
 
                     {{-- Petunjuk interaksi --}}
                     <p
-                        class="pointer-events-none absolute bottom-3 left-3 z-10 rounded-md bg-black/50 px-2 py-1 text-[11px] text-white/60"
+                        class="pointer-events-none absolute bottom-3 left-3 z-10 rounded-md bg-black/50 px-2 py-1 text-xs text-white/80"
                         x-show="item && ! loading && ! panoError"
                         x-cloak
                     >
@@ -231,7 +231,7 @@
                 </div>
 
                 {{-- Footer metadata --}}
-                <footer class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/10 px-4 py-2 text-[11px] text-white/50">
+                <footer class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/10 px-4 py-2 text-xs text-white/75">
                     <span x-show="item?.owner" x-text="item?.owner"></span>
                     <span x-show="item?.owner" aria-hidden="true">·</span>
                     <span x-text="item?.uploader"></span>

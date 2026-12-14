@@ -7,6 +7,16 @@
     display: none !important;
 }
 
+/*
+ * Permukaan yang selalu gelap (lightbox, thumbnail): IDDS membalik
+ * --ina-white/--ina-black di dark mode (#141414 / #ffffff), sehingga
+ * text-white & bg-black ikut terbalik. Kunci ulang agar kontras tetap.
+ */
+.media-dark-surface {
+    --color-white: #ffffff;
+    --color-black: #000000;
+}
+
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';

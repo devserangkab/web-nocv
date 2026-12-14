@@ -403,7 +403,7 @@ new class extends Component
                     <figure class="ina-card ina-card--stack overflow-hidden !gap-0 !p-0" wire:key="media-{{ $media->id }}">
                         <button
                             type="button"
-                            class="group relative block h-32 w-full overflow-hidden bg-black"
+                            class="group relative block h-32 w-full overflow-hidden bg-black media-dark-surface"
                             @click="open({{ $loop->index }})"
                             aria-label="Preview {{ $media->title ?? $media->media_id }}"
                         >
@@ -455,7 +455,7 @@ new class extends Component
                                         default => null,
                                     };
                                 @endphp
-                                <p class="truncate text-[11px] text-content-tertiary">
+                                <p class="truncate text-xs text-content-secondary">
                                     <span class="ina-badge ina-badge--soft ina-badge--neutral ina-badge--sm p-0">{{ class_basename($media->mediable_type) }}</span>
                                     @if ($entityUrl)
                                         <a href="{{ $entityUrl }}" wire:navigate class="ml-1 hover:text-guide-600">{{ $media->mediable->name ?? '-' }}</a>
@@ -464,7 +464,7 @@ new class extends Component
                                     @endif
                                 </p>
                             @endif
-                            <p class="text-[11px] text-content-tertiary">{{ $media->addedBy?->name ?? 'Sistem' }} · {{ $media->created_at->format('d M Y') }}</p>
+                            <p class="text-xs text-content-secondary">{{ $media->addedBy?->name ?? 'Sistem' }} · {{ $media->created_at->format('d M Y') }}</p>
                         </figcaption>
 
                         <div class="flex items-center justify-end gap-1 border-t border-stroke-primary px-2 py-1.5">
@@ -598,7 +598,7 @@ new class extends Component
                     </span>
                     <span class="ina-checkbox__content">
                         <span class="ina-checkbox__label">Media 360° / panorama</span>
-                        <span class="text-xs text-content-tertiary">Centang untuk foto/video equirectangular (rasio 2:1). Gambar 2:1 juga terdeteksi otomatis.</span>
+                        <span class="ina-checkbox__subtext">Centang untuk foto/video equirectangular (rasio 2:1). Gambar 2:1 juga terdeteksi otomatis.</span>
                     </span>
                 </label>
 
@@ -617,7 +617,7 @@ new class extends Component
                             required
                         >
                     </div>
-                    <p class="mt-1.5 text-xs text-content-tertiary">
+                    <p class="mt-1.5 text-xs text-content-secondary">
                         Format: JPG, PNG, WEBP, GIF, MP4, WEBM · maksimal 50 MB.
                     </p>
                     <p class="mt-1.5 flex items-center gap-1.5 text-xs text-content-tertiary" wire:loading wire:target="file">
