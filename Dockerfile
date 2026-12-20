@@ -32,7 +32,7 @@ RUN php -r 'exit(version_compare(PHP_VERSION, "8.6.0", ">=") ? 0 : 1);' \
 RUN set -eux; \
     install-php-extensions pdo_mysql gd intl zip bcmath exif pcntl opcache mbstring; \
     apt-get update; \
-    apt-get install -y --no-install-recommends curl; \
+    apt-get install -y --no-install-recommends curl iputils-ping; \
     rm -rf /var/lib/apt/lists/*
 
 # Guard: ekstensi kritis harus benar-benar ter-load sebelum image dipakai.
