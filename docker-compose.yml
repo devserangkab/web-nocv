@@ -1,5 +1,33 @@
 name: ${COMPOSE_PROJECT_NAME:-nocv}
 
+x-app-environment: &app-environment
+  APP_NAME: ${APP_NAME:-NOCV}
+  APP_ENV: ${APP_ENV:-production}
+  APP_DEBUG: ${APP_DEBUG:-false}
+  APP_URL: ${APP_URL:-https://nocv.serangkab.go.id}
+  APP_KEY: ${APP_KEY:-}
+  LOG_LEVEL: ${LOG_LEVEL:-error}
+  TZ: ${TZ:-Asia/Jakarta}
+  APP_PORT: 80
+  OCTANE_SERVER: frankenphp
+  OCTANE_MAX_REQUESTS: ${OCTANE_MAX_REQUESTS:-500}
+  OCTANE_WORKERS: ${OCTANE_WORKERS:-2}
+  DB_CONNECTION: ${DB_CONNECTION:-mysql}
+  DB_HOST: ${DB_HOST:-central_mariadb}
+  DB_PORT: ${DB_PORT:-3306}
+  DB_DATABASE: ${DB_DATABASE:-nocv}
+  DB_USERNAME: ${DB_USERNAME:?Isi DB_USERNAME di .env}
+  DB_PASSWORD: ${DB_PASSWORD:?Isi DB_PASSWORD di .env}
+  QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
+
+x-app-volumes: &app-volumes
+  - ./.env:/app/.env:ro
+  - ./storage:/app/storage
+
+x-app-networks: &app-networks
+  - proxynet
+  - dbnet
+
 services:
   app:
     build:
@@ -13,38 +41,9 @@ services:
         limits:
           cpus: "1.0"
           memory: 768m
-    environment:
-      APP_NAME: ${APP_NAME:-NOCV}
-      APP_ENV: ${APP_ENV:-production}
-      APP_DEBUG: ${APP_DEBUG:-false}
-      APP_URL: ${APP_URL:-https://nocv.serangkab.go.id}
-      APP_KEY: ${APP_KEY:-}
-      LOG_LEVEL: ${LOG_LEVEL:-error}
-      TZ: ${TZ:-Asia/Jakarta}
-
-      # Port HTTP INTERNAL app — dikunci ke 80 agar selalu cocok dengan central Caddyfile
-      APP_PORT: 80
-
-      OCTANE_SERVER: frankenphp
-      OCTANE_MAX_REQUESTS: ${OCTANE_MAX_REQUESTS:-500}
-      OCTANE_WORKERS: ${OCTANE_WORKERS:-2}
-
-      # Central MariaDB — juga dibaca docker/wait-db.php via getenv()
-      DB_CONNECTION: ${DB_CONNECTION:-mysql}
-      DB_HOST: ${DB_HOST:-central_mariadb}
-      DB_PORT: ${DB_PORT:-3306}
-      DB_DATABASE: ${DB_DATABASE:-nocv}
-      DB_USERNAME: ${DB_USERNAME:?Isi DB_USERNAME di .env}
-      DB_PASSWORD: ${DB_PASSWORD:?Isi DB_PASSWORD di .env}
-
-      # sync selama belum ada container queue worker
-      QUEUE_CONNECTION: ${QUEUE_CONNECTION:-sync}
-    volumes:
-      - ./.env:/app/.env:ro
-      - ./storage:/app/storage
-    networks:
-      - proxynet
-      - dbnet
+    environment: *app-environment
+    volumes: *app-volumes
+    networks: *app-networks
     healthcheck:
       test: ["CMD", "php", "artisan", "octane:status", "--server=frankenphp"]
       interval: 10s
@@ -56,6 +55,30 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+  scheduler:
+    image: ${COMPOSE_PROJECT_NAME:-nocv}-app
+    restart: unless-stopped
+    entrypoint: ["php", "artisan"]
+    command: ["schedule:work"]
+    environment: *app-environment
+    volumes: *app-volumes
+    networks: *app-networks
+    depends_on:
+      app:
+        condition: service_healthy
+
+  queue:
+    image: ${COMPOSE_PROJECT_NAME:-nocv}-app
+    restart: unless-stopped
+    entrypoint: ["php", "artisan"]
+    command: ["queue:work", "database", "--sleep=1", "--tries=1", "--timeout=15", "--max-time=3600"]
+    environment: *app-environment
+    volumes: *app-volumes
+    networks: *app-networks
+    depends_on:
+      app:
+        condition: service_healthy
 
 networks:
   proxynet:

@@ -212,7 +212,7 @@
 
                 <div class="ina-text-field">
                     <label for="server-status" class="ina-text-field__label">
-                        Status
+                        Status awal
                     </label>
                     <x-idds.select
                         wire-prop="status"
@@ -221,6 +221,7 @@
                         aria-label="Pilih status server"
                         :error="$errors->has('status')"
                     />
+                    <p class="mt-1.5 text-xs text-content-tertiary">Jika Static IP diisi, status akan diperbarui otomatis oleh ping.</p>
                     @error('status')
                         <p class="mt-1.5 text-sm text-negative-500">{{ $message }}</p>
                     @enderror

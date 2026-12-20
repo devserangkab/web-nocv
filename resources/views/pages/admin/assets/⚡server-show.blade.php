@@ -6,7 +6,9 @@ use App\Models\Document;
 use App\Models\Hosting;
 use App\Models\Panel;
 use App\Models\Server;
+use App\Models\ServerDowntimeEvent;
 use App\Models\Vms;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -72,11 +74,49 @@ new class extends Component
             ->get();
     }
 
+    /**
+     * @return Collection<int, ServerDowntimeEvent>
+     */
+    public function downtimeEvents(): Collection
+    {
+        return $this->server->downtimeEvents()
+            ->latest('started_at')
+            ->get();
+    }
+
+    public function formatDowntime(int $seconds): string
+    {
+        $days = intdiv($seconds, 86400);
+        $hours = intdiv($seconds % 86400, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+        $remainingSeconds = $seconds % 60;
+        $parts = [];
+
+        if ($days > 0) {
+            $parts[] = "{$days} hari";
+        }
+
+        if ($hours > 0) {
+            $parts[] = "{$hours} jam";
+        }
+
+        if ($minutes > 0) {
+            $parts[] = "{$minutes} menit";
+        }
+
+        if ($remainingSeconds > 0 || $parts === []) {
+            $parts[] = "{$remainingSeconds} detik";
+        }
+
+        return implode(' ', $parts);
+    }
+
     public function tabs(): array
     {
         return [
             ['key' => 'overview', 'label' => 'Overview', 'icon' => 'ti-info-circle'],
             ['key' => 'relations', 'label' => 'Relasi', 'icon' => 'ti-topology-star'],
+            ['key' => 'monitoring', 'label' => 'Monitoring', 'icon' => 'ti-heart-rate-monitor'],
             ['key' => 'documents', 'label' => 'Dokumentasi', 'icon' => 'ti-folder', 'count' => Document::where('documentable_type', Server::class)->where('documentable_id', $this->server->id)->count()],
             ['key' => 'activities', 'label' => 'Aktivitas', 'icon' => 'ti-activity', 'count' => Activity::where('subject_type', Server::class)->where('subject_id', $this->server->id)->count()],
             ['key' => 'gallery', 'label' => 'Gallery', 'icon' => 'ti-photo', 'count' => $this->server->medias()->count()],
@@ -275,6 +315,89 @@ new class extends Component
                         </div>
                     </dl>
                 </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Tab: Monitoring --}}
+    @if ($tab === 'monitoring')
+        <div class="mt-4" wire:poll.60s>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <div class="ina-card ina-card--stack p-6">
+                    <p class="text-sm text-content-secondary">Status ping</p>
+                    <div class="mt-3 flex items-center gap-2">
+                        <span class="ina-badge ina-badge--soft ina-badge--md {{ $server->status === ServerStatus::On ? 'ina-badge--success' : 'ina-badge--neutral' }}">
+                            {{ $server->status->value }}
+                        </span>
+                        @if ($server->static_ip !== null)
+                            <span class="text-xs text-content-tertiary">{{ $server->static_ip }}</span>
+                        @else
+                            <span class="text-xs text-content-tertiary">Static IP belum diisi</span>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="ina-card ina-card--stack p-6">
+                    <p class="text-sm text-content-secondary">Pengecekan terakhir</p>
+                    <p class="mt-3 font-medium text-content-primary">
+                        {{ $server->last_ping_at?->format('d/m/Y H:i:s') ?? 'Belum pernah dicek' }}
+                    </p>
+                </div>
+
+                <div class="ina-card ina-card--stack p-6">
+                    <p class="text-sm text-content-secondary">Waktu respons</p>
+                    <p class="mt-3 font-medium text-content-primary">
+                        {{ $server->last_ping_response_ms !== null ? $server->last_ping_response_ms.' ms' : '-' }}
+                    </p>
+                </div>
+
+                <div class="ina-card ina-card--stack p-6">
+                    <p class="text-sm text-content-secondary">Kegagalan berturut-turut</p>
+                    <p class="mt-3 font-medium text-content-primary">{{ $server->ping_failure_count }}</p>
+                </div>
+            </div>
+
+            @if (filled($server->last_ping_error))
+                <div class="mt-4 rounded-lg border border-negative-200 bg-negative-50 p-4 text-sm text-negative-700" role="alert">
+                    {{ $server->last_ping_error }}
+                </div>
+            @endif
+
+            <div class="ina-card ina-card--stack mt-4 p-6">
+                <div>
+                    <h2 class="text-base font-semibold text-content-primary">Riwayat downtime</h2>
+                    <p class="mt-0.5 text-sm text-content-secondary">Periode server tidak merespons ping.</p>
+                </div>
+
+                @php
+                    $downtimeEvents = $this->downtimeEvents();
+                @endphp
+                @if ($downtimeEvents->isNotEmpty())
+                    <div class="mt-5 divide-y divide-stroke-primary">
+                        @foreach ($downtimeEvents as $event)
+                            @php
+                                $duration = $event->ended_at
+                                    ? $event->duration_seconds
+                                    : $event->started_at->diffInSeconds(now());
+                            @endphp
+                            <div class="flex flex-col gap-2 py-4 first:pt-0 sm:flex-row sm:items-start sm:justify-between">
+                                <div>
+                                    <p class="font-medium text-content-primary">
+                                        {{ $event->started_at->format('d/m/Y H:i:s') }}
+                                        <span class="text-content-tertiary">→</span>
+                                        {{ $event->ended_at?->format('d/m/Y H:i:s') ?? 'Masih berlangsung' }}
+                                    </p>
+                                    <p class="mt-1 text-sm text-content-secondary">{{ $event->reason ?? 'Tidak ada keterangan.' }}</p>
+                                </div>
+                                <span class="ina-badge ina-badge--soft {{ $event->ended_at ? 'ina-badge--neutral' : 'ina-badge--error' }} ina-badge--sm whitespace-nowrap">
+                                    {{ $this->formatDowntime((int) $duration) }}
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <p class="mt-5 text-sm text-content-tertiary">Belum ada riwayat downtime.</p>
+                @endif
             </div>
         </div>
     @endif

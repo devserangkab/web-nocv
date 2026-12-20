@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Contracts\ServerPinger;
 use App\Models\User;
+use App\Support\Monitoring\IcmpPinger;
 use App\Support\SecureCipher;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -15,6 +17,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SecureCipher::class);
+        $this->app->bind(ServerPinger::class, IcmpPinger::class);
     }
 
     /**

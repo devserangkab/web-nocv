@@ -58,6 +58,10 @@ class Server extends Model
             'public_ip' => EncryptedAttr::class,
             'username' => EncryptedAttr::class,
             'password' => EncryptedAttr::class,
+            'last_ping_at' => 'datetime',
+            'ping_failure_started_at' => 'datetime',
+            'last_ping_response_ms' => 'integer',
+            'ping_failure_count' => 'integer',
         ];
     }
 
@@ -108,5 +112,10 @@ class Server extends Model
     public function hostings(): MorphMany
     {
         return $this->morphMany(Hosting::class, 'hostable');
+    }
+
+    public function downtimeEvents(): HasMany
+    {
+        return $this->hasMany(ServerDowntimeEvent::class);
     }
 }

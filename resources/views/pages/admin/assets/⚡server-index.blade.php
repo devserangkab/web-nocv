@@ -178,7 +178,7 @@ new class extends Component
 
 ?>
 
-<div>
+<div wire:poll.60s>
     {{-- Header --}}
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
