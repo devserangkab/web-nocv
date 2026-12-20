@@ -8,6 +8,7 @@ x-app-environment: &app-environment
   APP_KEY: ${APP_KEY:-}
   LOG_LEVEL: ${LOG_LEVEL:-error}
   TZ: ${TZ:-Asia/Jakarta}
+  APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Jakarta}
   APP_PORT: 80
   OCTANE_SERVER: frankenphp
   OCTANE_MAX_REQUESTS: ${OCTANE_MAX_REQUESTS:-500}
