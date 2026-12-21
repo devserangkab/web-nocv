@@ -22,6 +22,7 @@ Route::middleware(['auth', 'force.password'])->group(function () {
     // Dashboard & topologi — visualisasi umum, terbuka untuk semua yang login
     Route::livewire('/admin/dashboard', 'pages::admin.dashboard')->name('admin.dashboard');
     Route::livewire('/admin/topology', 'pages::admin.topology.topology-index')->name('admin.topology.index');
+    Route::livewire('/admin/notifications', 'pages::admin.notifications')->name('admin.notifications.index');
 
     // Infrastruktur — halaman modul di-guard permission view modulnya
     Route::middleware('can:locations.view')->group(function () {

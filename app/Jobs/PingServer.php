@@ -6,7 +6,9 @@ use App\Contracts\ServerPinger;
 use App\Enums\ServerStatus;
 use App\Models\Server;
 use App\Models\ServerDowntimeEvent;
+use App\Models\ServerStatusTransition;
 use App\Support\Monitoring\PingResult;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -75,6 +77,10 @@ final class PingServer implements ShouldBeUnique, ShouldQueue
                 ]);
             }
 
+            if ($server->last_ping_at !== null && $server->status === ServerStatus::Off) {
+                $this->recordTransition($server, ServerStatus::On, $now);
+            }
+
             $attributes += [
                 'status' => ServerStatus::On,
                 'ping_failure_count' => 0,
@@ -104,10 +110,23 @@ final class PingServer implements ShouldBeUnique, ShouldQueue
                     ]);
                 }
 
+                if ($server->status === ServerStatus::On) {
+                    $this->recordTransition($server, ServerStatus::Off, $now);
+                }
+
                 $attributes['status'] = ServerStatus::Off;
             }
         }
 
         $server->forceFill($attributes)->save();
+    }
+
+    private function recordTransition(Server $server, ServerStatus $status, CarbonInterface $occurredAt): void
+    {
+        ServerStatusTransition::create([
+            'server_id' => $server->id,
+            'status' => $status,
+            'occurred_at' => $occurredAt,
+        ]);
     }
 }

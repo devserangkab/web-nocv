@@ -466,6 +466,8 @@
                     </div>
 
                     <div class="flex items-center gap-2">
+                        <livewire:notification-bell />
+
                         {{-- Toggle tema --}}
                         <button
                             type="button"

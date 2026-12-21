@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('servers:ping')
             ->everyThirtySeconds()
             ->withoutOverlapping(2);
+        $schedule->command('servers:notify-status')
+            ->everyThirtySeconds()
+            ->withoutOverlapping(2);
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
